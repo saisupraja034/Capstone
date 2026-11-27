@@ -18,6 +18,11 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
+if not DATABASE_URL:
+    raise RuntimeError(
+        "Set DATABASE_URL or MYSQL_HOST before running database migrations."
+    )
+
 
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode.

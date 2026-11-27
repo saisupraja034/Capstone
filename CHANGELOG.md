@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.0] - 2026-11-27
+
+### Added
+
+- Complete FastAPI device and alert API with in-memory storage as the default.
+- Optional MySQL persistence, environment-based configuration, and Alembic migrations.
+- Swagger examples, documented HTTP errors, and service/repository/API tests.
+
 ## [0.2.0] - 2026-11-27
 
 ### Added

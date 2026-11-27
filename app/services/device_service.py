@@ -1,17 +1,11 @@
+from app.errors import DeviceAlreadyExistsError, DeviceNotFoundError
 from app.events import create_offline_alert
 from app.models import DeviceCreate, DeviceResponse, DeviceStatus
-
-
-class DeviceAlreadyExistsError(Exception):
-    pass
-
-
-class DeviceNotFoundError(Exception):
-    pass
+from app.repositories.device_repository import DeviceRepository
 
 
 class DeviceService:
-    def __init__(self, repository) -> None:
+    def __init__(self, repository: DeviceRepository) -> None:
         self.repository = repository
 
     def register(self, device: DeviceCreate) -> DeviceResponse:
@@ -36,6 +30,11 @@ class DeviceService:
         if current is None:
             raise DeviceNotFoundError(device_id)
         updated = self.repository.update_status(device_id, status)
+        if updated is None:
+            raise DeviceNotFoundError(device_id)
         if current.status == "online" and status == "offline":
             create_offline_alert(self.repository, device_id)
         return updated
+
+    def list_alerts(self):
+        return self.repository.list_alerts()

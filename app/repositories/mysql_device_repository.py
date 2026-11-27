@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import Alert, Device
 from app.models import AlertResponse, DeviceResponse, DeviceStatus
-from app.services.device_service import DeviceAlreadyExistsError
+from app.errors import DeviceAlreadyExistsError
 
 
 class MySqlDeviceRepository:

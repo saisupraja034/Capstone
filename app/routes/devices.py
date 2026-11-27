@@ -1,29 +1,23 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.config import DATABASE_URL
 from app.db.session import get_db
+from app.errors import DeviceAlreadyExistsError, DeviceNotFoundError
 from app.models import AlertResponse, DeviceCreate, DeviceResponse, StatusUpdate
+from app.repositories.device_repository import InMemoryDeviceRepository
 from app.repositories.mysql_device_repository import MySqlDeviceRepository
-from app.services.device_service import (
-    DeviceAlreadyExistsError,
-    DeviceNotFoundError,
-    DeviceService,
-)
+from app.services.device_service import DeviceService
 
 
 router = APIRouter()
+memory_repository = InMemoryDeviceRepository()
 
 
-def get_device_repository(
-    session: Session = Depends(get_db),
-) -> MySqlDeviceRepository:
-    return MySqlDeviceRepository(session)
-
-
-def get_device_service(
-    repository: MySqlDeviceRepository = Depends(get_device_repository),
-) -> DeviceService:
-    return DeviceService(repository)
+def get_device_service(session: Session | None = Depends(get_db)) -> DeviceService:
+    if DATABASE_URL and session is not None:
+        return DeviceService(MySqlDeviceRepository(session))
+    return DeviceService(memory_repository)
 
 
 @router.post(
@@ -82,9 +76,9 @@ def update_device_status(
 
 @router.get("/alerts", response_model=list[AlertResponse])
 def list_alerts(
-    repository: MySqlDeviceRepository = Depends(get_device_repository),
+    device_service: DeviceService = Depends(get_device_service),
 ) -> list[AlertResponse]:
-    return repository.list_alerts()
+    return device_service.list_alerts()
 
 
 @router.get("/health")
