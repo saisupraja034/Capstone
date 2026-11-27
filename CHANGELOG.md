@@ -1,10 +1,18 @@
 # Changelog
 
+## [1.2.0] - 2026-11-27
+
+### Added
+
+- Reference-aligned `NETPULSE_STORAGE` backend selection and dependency providers.
+- Alembic directory layout, version metadata, and GitHub Actions test workflow.
+- MongoDB collection serialization tests.
+
 ## [1.1.0] - 2026-11-27
 
 ### Added
 
-- Optional PyMongo persistence selected with `NETPULSE_REPOSITORY=mongodb`.
+- Optional PyMongo persistence selected with `NETPULSE_STORAGE=mongo`.
 - Idempotent device uniqueness and alert lookup indexes initialized at startup.
 - MongoDB lifecycle, legacy-location, repository, API, and isolated service tests.
 

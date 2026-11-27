@@ -3,10 +3,14 @@ from collections.abc import Generator
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-from app.config import DATABASE_URL
+from app.config import DATABASE_URL, STORAGE_BACKEND
 
 
-engine = create_engine(DATABASE_URL, pool_pre_ping=True) if DATABASE_URL else None
+engine = (
+    create_engine(DATABASE_URL, pool_pre_ping=True)
+    if DATABASE_URL and STORAGE_BACKEND == "mysql"
+    else None
+)
 SessionLocal = (
     sessionmaker(autocommit=False, autoflush=False, bind=engine)
     if engine is not None

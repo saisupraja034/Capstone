@@ -14,15 +14,19 @@ def ensure_indexes(db: Database) -> None:
     devices.create_index(
         [("device_id", ASCENDING)], unique=True, name="device_id_1"
     )
-    alerts.create_index([("device_id", ASCENDING)], name="device_id_1")
-    alerts.create_index([("timestamp", ASCENDING)], name="timestamp_1")
+    alerts.create_index(
+        [("device_id", ASCENDING)], name="alert_device_id_1"
+    )
+    alerts.create_index(
+        [("timestamp", ASCENDING)], name="alert_timestamp_1"
+    )
 
 
-def device_to_document(device: DeviceCreate | DeviceResponse) -> dict[str, Any]:
+def device_document(device: DeviceCreate | DeviceResponse) -> dict[str, Any]:
     return device.model_dump(mode="json", exclude_none=True)
 
 
-def device_from_document(document: dict[str, Any]) -> DeviceResponse:
+def document_to_device(document: dict[str, Any]) -> DeviceResponse:
     return DeviceResponse(
         device_id=document["device_id"],
         name=document["name"],
@@ -33,18 +37,20 @@ def device_from_document(document: dict[str, Any]) -> DeviceResponse:
     )
 
 
-def alert_to_document(alert: AlertResponse) -> dict[str, Any]:
+def alert_document(alert: AlertResponse) -> dict[str, Any]:
     return alert.model_dump()
 
 
-def alert_from_document(document: dict[str, Any]) -> AlertResponse:
-    timestamp = document["timestamp"]
+def document_to_alert(document: dict[str, Any]) -> AlertResponse:
+    data = dict(document)
+    data.pop("_id", None)
+    timestamp = data["timestamp"]
     if timestamp.tzinfo is None:
         timestamp = timestamp.replace(tzinfo=timezone.utc)
     else:
         timestamp = timestamp.astimezone(timezone.utc)
     return AlertResponse(
-        device_id=document["device_id"],
-        message=document["message"],
+        device_id=data["device_id"],
+        message=data["message"],
         timestamp=timestamp,
     )

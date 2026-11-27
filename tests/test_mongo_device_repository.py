@@ -6,10 +6,10 @@ from fastapi.testclient import TestClient
 
 from app.db import mongo
 from app.db.collections import ensure_indexes
-from app.errors import DeviceAlreadyExistsError, DeviceNotFoundError
 from app.main import create_app
 from app.models import AlertResponse, DeviceCreate, DeviceResponse
 from app.repositories.mongo_device_repository import MongoDeviceRepository
+from app.services.errors import DeviceAlreadyExistsError, DeviceNotFoundError
 from app.services.device_service import DeviceService
 
 
@@ -54,14 +54,14 @@ def test_mongo_client_is_reused_and_closed(monkeypatch):
     monkeypatch.setattr(mongo, "MONGODB_URI", "mongodb://test")
     monkeypatch.setattr(mongo, "MongoClient", make_client)
 
-    first = mongo.get_mongo_client()
-    assert mongo.get_mongo_client() is first
+    first = mongo.get_client()
+    assert mongo.get_client() is first
     assert mongo.get_db() == "netpulse_db"
-    mongo.close_mongo_client()
+    mongo.close_client()
     assert first.closed
     assert mongo._client is None
-    assert mongo.get_mongo_client() is not first
-    mongo.close_mongo_client()
+    assert mongo.get_client() is not first
+    mongo.close_client()
     assert len(clients) == 2
 
 
@@ -72,8 +72,8 @@ def test_indexes_are_idempotent_and_enforce_unique_device_ids(mongo_database):
     assert "devices" in mongo_database.list_collection_names()
     assert "alerts" in mongo_database.list_collection_names()
     assert mongo_database.devices.index_information()["device_id_1"]["unique"]
-    assert "device_id_1" in mongo_database.alerts.index_information()
-    assert "timestamp_1" in mongo_database.alerts.index_information()
+    assert "alert_device_id_1" in mongo_database.alerts.index_information()
+    assert "alert_timestamp_1" in mongo_database.alerts.index_information()
 
 
 def test_mongo_repository_contract_and_legacy_location(mongo_database):
@@ -158,14 +158,14 @@ def test_mongodb_startup_initializes_indexes_and_serves_requests(monkeypatch):
     closed: list[bool] = []
     monkeypatch.setenv("NETPULSE_REPOSITORY", "mongodb")
     monkeypatch.setattr("app.main.get_mongo_db", lambda: database)
-    monkeypatch.setattr("app.main.close_mongo_client", lambda: closed.append(True))
+    monkeypatch.setattr("app.main.close_client", lambda: closed.append(True))
 
     for _ in range(2):
         with TestClient(create_app()) as api:
             assert api.get("/health").json() == {"status": "ok"}
             assert database.devices.index_information()["device_id_1"]["unique"]
-            assert "device_id_1" in database.alerts.index_information()
-            assert "timestamp_1" in database.alerts.index_information()
+            assert "alert_device_id_1" in database.alerts.index_information()
+            assert "alert_timestamp_1" in database.alerts.index_information()
 
             if not api.get("/devices").json():
                 payload = make_device().model_dump(mode="json")

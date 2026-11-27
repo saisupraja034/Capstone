@@ -65,7 +65,7 @@ Start with MongoDB running locally or provide an Atlas connection string. Copy
 `.env.example` to `.env`, set `MONGODB_URI`, and choose the MongoDB backend:
 
 ```bash
-NETPULSE_REPOSITORY=mongodb uvicorn app.main:app --reload
+NETPULSE_STORAGE=mongo uvicorn app.main:app --reload
 ```
 
 At startup, the application creates the `devices` and `alerts` collections and
@@ -74,7 +74,7 @@ and `alerts.timestamp` lookup indexes. Index creation is idempotent. Verify them
 with:
 
 ```bash
-python -c 'from app.db.mongo import get_db, close_mongo_client; from app.db.collections import ensure_indexes; db = get_db(); ensure_indexes(db); print(db.list_collection_names(), db.devices.index_information()); close_mongo_client()'
+python -c 'from app.db.mongo import get_db, close_client; from app.db.collections import ensure_indexes; db = get_db(); ensure_indexes(db); print(db.list_collection_names(), db.devices.index_information()); close_client()'
 ```
 
 Mongo documents omit `location` when it is unset; older documents without that
@@ -87,12 +87,12 @@ Copy `.env.example` to `.env`, set MySQL connection values, create the database,
 and select the MySQL backend before applying migrations:
 
 ```bash
-NETPULSE_REPOSITORY=mysql alembic upgrade head
-NETPULSE_REPOSITORY=mysql uvicorn app.main:app --reload
+NETPULSE_STORAGE=mysql alembic upgrade head
+NETPULSE_STORAGE=mysql uvicorn app.main:app --reload
 ```
 
 The API uses in-memory storage by default. MongoDB and MySQL are selected
-explicitly with `NETPULSE_REPOSITORY=mongodb` or `NETPULSE_REPOSITORY=mysql`.
+explicitly with `NETPULSE_STORAGE=mongo` or `NETPULSE_STORAGE=mysql`.
 Apply later schema migrations with:
 
 ```bash
@@ -105,7 +105,7 @@ isolated in-memory SQLite database and do not require a MySQL server.
 
 ## Latest verification
 
-`python -m pytest -q` passes 31 tests. MongoDB behavior is tested with isolated
+`python -m pytest -q` passes 33 tests. MongoDB behavior is tested with isolated
 `mongomock` collections; live persistence and index creation still need a
 reachable MongoDB server to verify.
 

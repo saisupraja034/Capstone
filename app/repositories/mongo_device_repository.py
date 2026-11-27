@@ -5,14 +5,14 @@ from pymongo.errors import DuplicateKeyError
 
 from app.config import ALERTS_COLLECTION, DEVICES_COLLECTION
 from app.db.collections import (
-    alert_from_document,
-    alert_to_document,
-    device_from_document,
-    device_to_document,
+    alert_document,
+    device_document,
+    document_to_alert,
+    document_to_device,
 )
-from app.errors import DeviceAlreadyExistsError
 from app.models import AlertResponse, DeviceResponse, DeviceStatus
-from app.repositories.device_repository import DeviceRepository
+from app.repositories.protocols import DeviceRepository
+from app.services.errors import DeviceAlreadyExistsError
 
 
 class MongoDeviceRepository(DeviceRepository):
@@ -22,18 +22,18 @@ class MongoDeviceRepository(DeviceRepository):
 
     def add_device(self, device: DeviceResponse) -> DeviceResponse:
         try:
-            self.devices.insert_one(device_to_document(device))
+            self.devices.insert_one(device_document(device))
         except DuplicateKeyError as exc:
             raise DeviceAlreadyExistsError(device.device_id) from exc
         return device.model_copy(deep=True)
 
     def list_devices(self) -> list[DeviceResponse]:
         documents = self.devices.find().sort("device_id", ASCENDING)
-        return [device_from_document(document) for document in documents]
+        return [document_to_device(document) for document in documents]
 
     def get_device(self, device_id: str) -> DeviceResponse | None:
         document = self.devices.find_one({"device_id": device_id})
-        return device_from_document(document) if document is not None else None
+        return document_to_device(document) if document is not None else None
 
     def update_status(
         self, device_id: str, status: DeviceStatus
@@ -43,12 +43,12 @@ class MongoDeviceRepository(DeviceRepository):
             {"$set": {"status": status}},
             return_document=ReturnDocument.AFTER,
         )
-        return device_from_document(document) if document is not None else None
+        return document_to_device(document) if document is not None else None
 
     def save_alert(self, alert: AlertResponse) -> AlertResponse:
-        self.alerts.insert_one(alert_to_document(alert))
+        self.alerts.insert_one(alert_document(alert))
         return alert.model_copy(deep=True)
 
     def list_alerts(self) -> list[AlertResponse]:
         documents = self.alerts.find().sort("timestamp", ASCENDING)
-        return [alert_from_document(document) for document in documents]
+        return [document_to_alert(document) for document in documents]

@@ -6,10 +6,11 @@ from sqlalchemy.orm import Session
 
 from app.db.models import Alert, Device
 from app.models import AlertResponse, DeviceResponse, DeviceStatus
-from app.errors import DeviceAlreadyExistsError
+from app.repositories.protocols import DeviceRepository
+from app.services.errors import DeviceAlreadyExistsError
 
 
-class MySqlDeviceRepository:
+class MySqlDeviceRepository(DeviceRepository):
     def __init__(self, session: Session) -> None:
         self.session = session
 
