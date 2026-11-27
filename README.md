@@ -1,9 +1,8 @@
-the schema with `alembic upgrade head` before starting the API.
 # Capstone: NetPulse
 
 A small FastAPI network-monitoring architecture exercise. It does not ping real
-devices. In-memory storage is the default; optional MySQL storage persists data
-across application restarts.
+devices. In-memory storage is the default; optional MongoDB and MySQL backends
+persist data across application restarts.
 
 ## Setup and run
 
@@ -60,11 +59,41 @@ Restart the server for a clean in-memory state, then open `/docs`:
 4. `GET /health` returns `{"status":"ok"}`. Re-registering the ID returns
 	HTTP 409. Restart the process to clear in-memory data.
 
+## MongoDB
+
+Start with MongoDB running locally or provide an Atlas connection string. Copy
+`.env.example` to `.env`, set `MONGODB_URI`, and choose the MongoDB backend:
+
+```bash
+NETPULSE_REPOSITORY=mongodb uvicorn app.main:app --reload
+```
+
+At startup, the application creates the `devices` and `alerts` collections and
+the required indexes: a unique `devices.device_id` index plus `alerts.device_id`
+and `alerts.timestamp` lookup indexes. Index creation is idempotent. Verify them
+with:
+
+```bash
+python -c 'from app.db.mongo import get_db, close_mongo_client; from app.db.collections import ensure_indexes; db = get_db(); ensure_indexes(db); print(db.list_collection_names(), db.devices.index_information()); close_mongo_client()'
+```
+
+Mongo documents omit `location` when it is unset; older documents without that
+field are returned with `location: null`. MongoDB's internal `_id` is never
+included in API responses. The client is closed during application shutdown.
+
 ## Optional MySQL persistence
 
-The API uses in-memory storage unless `DATABASE_URL` or `MYSQL_HOST` is set.
-Copy `.env.example` to `.env`, set your own database values, create the database,
-then run:
+Copy `.env.example` to `.env`, set MySQL connection values, create the database,
+and select the MySQL backend before applying migrations:
+
+```bash
+NETPULSE_REPOSITORY=mysql alembic upgrade head
+NETPULSE_REPOSITORY=mysql uvicorn app.main:app --reload
+```
+
+The API uses in-memory storage by default. MongoDB and MySQL are selected
+explicitly with `NETPULSE_REPOSITORY=mongodb` or `NETPULSE_REPOSITORY=mysql`.
+Apply later schema migrations with:
 
 ```bash
 alembic upgrade head
@@ -73,6 +102,12 @@ alembic upgrade head
 The migrations create device and alert tables and add optional device location.
 Never commit `.env` or real database credentials. MySQL repository tests use an
 isolated in-memory SQLite database and do not require a MySQL server.
+
+## Latest verification
+
+`python -m pytest -q` passes 31 tests. MongoDB behavior is tested with isolated
+`mongomock` collections; live persistence and index creation still need a
+reachable MongoDB server to verify.
 
 ## Architecture
 

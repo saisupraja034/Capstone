@@ -1,21 +1,15 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.db.session import get_db
-from app.main import app
-from app.repositories import device_repository
-from app.routes import devices
+from app.main import create_app
+from app.repositories.device_repository import InMemoryDeviceRepository
 
 
 @pytest.fixture
-def client(monkeypatch):
-    repository = device_repository.InMemoryDeviceRepository()
-    monkeypatch.setattr(devices, "memory_repository", repository)
-    monkeypatch.setattr(devices, "DATABASE_URL", None)
-    app.dependency_overrides[get_db] = lambda: None
+def client():
+    app = create_app(InMemoryDeviceRepository())
     with TestClient(app) as test_client:
         yield test_client
-    app.dependency_overrides.clear()
 
 
 def test_http_api_contract_and_offline_alert(client):

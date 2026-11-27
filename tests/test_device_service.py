@@ -1,12 +1,15 @@
 from collections.abc import Iterator
 
 import pytest
+import mongomock
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
+from app.db.collections import ensure_indexes
 from app.db.models import Base
 from app.models import DeviceCreate
 from app.repositories.device_repository import InMemoryDeviceRepository
+from app.repositories.mongo_device_repository import MongoDeviceRepository
 from app.repositories.mysql_device_repository import MySqlDeviceRepository
 from app.services.device_service import (
     DeviceAlreadyExistsError,
@@ -15,16 +18,27 @@ from app.services.device_service import (
 )
 
 
-Repository = InMemoryDeviceRepository | MySqlDeviceRepository
+Repository = InMemoryDeviceRepository | MySqlDeviceRepository | MongoDeviceRepository
 
 
-@pytest.fixture(params=["in-memory", "sqlite"])
+@pytest.fixture(params=["in-memory", "sqlite", "mongodb"])
 def service_context(
     request: pytest.FixtureRequest,
 ) -> Iterator[tuple[Repository, DeviceService]]:
     if request.param == "in-memory":
         repository = InMemoryDeviceRepository()
         yield repository, DeviceService(repository)
+        return
+
+    if request.param == "mongodb":
+        client = mongomock.MongoClient(tz_aware=True)
+        database = client["netpulse_test"]
+        ensure_indexes(database)
+        repository = MongoDeviceRepository(database)
+        try:
+            yield repository, DeviceService(repository)
+        finally:
+            client.close()
         return
 
     engine = create_engine("sqlite+pysqlite:///:memory:")

@@ -1,23 +1,26 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
-from app.config import DATABASE_URL
 from app.db.session import get_db
 from app.errors import DeviceAlreadyExistsError, DeviceNotFoundError
 from app.models import AlertResponse, DeviceCreate, DeviceResponse, StatusUpdate
-from app.repositories.device_repository import InMemoryDeviceRepository
 from app.repositories.mysql_device_repository import MySqlDeviceRepository
 from app.services.device_service import DeviceService
 
 
 router = APIRouter()
-memory_repository = InMemoryDeviceRepository()
 
 
-def get_device_service(session: Session | None = Depends(get_db)) -> DeviceService:
-    if DATABASE_URL and session is not None:
+def get_device_service(
+    request: Request, session: Session | None = Depends(get_db)
+) -> DeviceService:
+    if request.app.state.mysql_mode:
+        if session is None:
+            raise RuntimeError(
+                "Set DATABASE_URL or MySQL settings when using the mysql backend."
+            )
         return DeviceService(MySqlDeviceRepository(session))
-    return DeviceService(memory_repository)
+    return request.app.state.device_service
 
 
 @router.post(

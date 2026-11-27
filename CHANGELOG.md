@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0] - 2026-11-27
+
+### Added
+
+- Optional PyMongo persistence selected with `NETPULSE_REPOSITORY=mongodb`.
+- Idempotent device uniqueness and alert lookup indexes initialized at startup.
+- MongoDB lifecycle, legacy-location, repository, API, and isolated service tests.
+
 ## [1.0.0] - 2026-11-27
 
 ### Added
